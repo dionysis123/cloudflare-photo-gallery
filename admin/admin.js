@@ -2,8 +2,8 @@
    Admin Panel — Cloudflare Photo Gallery
    ──────────────────────────────────────────────────────────── */
 
-let API_URL = localStorage.getItem('jc_api_url') || '';
-let token = localStorage.getItem('jc_admin_token') || '';
+let API_URL = localStorage.getItem('gallery_api_url') || '';
+let token = localStorage.getItem('gallery_admin_token') || '';
 let galleries = [];
 let currentGallery = null;
 let pendingUploads = [];
@@ -35,7 +35,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     const url = prompt('Enter your Worker URL (e.g. https://your-worker-name.your-subdomain.workers.dev)');
     if (!url) return;
     API_URL = url.trim();
-    localStorage.setItem('jc_api_url', API_URL);
+    localStorage.setItem('gallery_api_url', API_URL);
   }
   btn.textContent = 'Signing in…'; btn.disabled = true;
   try {
@@ -47,7 +47,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     if (!res.ok) { errEl.hidden = false; return; }
     const { token: t } = await res.json();
     token = t;
-    localStorage.setItem('jc_admin_token', t);
+    localStorage.setItem('gallery_admin_token', t);
     errEl.hidden = true;
     showApp();
   } catch { errEl.hidden = false; }
@@ -55,7 +55,7 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 });
 
 function logout() {
-  localStorage.removeItem('jc_admin_token');
+  localStorage.removeItem('gallery_admin_token');
   token = '';
   document.getElementById('app').hidden = true;
   document.getElementById('loginScreen').hidden = false;
@@ -520,7 +520,7 @@ document.getElementById('generateCaptionBtn').addEventListener('click', async ()
 // ─── SETTINGS ─────────────────────────────────────────────────
 document.getElementById('saveApiUrlBtn').addEventListener('click', () => {
   API_URL = document.getElementById('apiUrlInput').value.trim();
-  localStorage.setItem('jc_api_url', API_URL);
+  localStorage.setItem('gallery_api_url', API_URL);
   toast('Saved');
 });
 document.getElementById('toggleThemeBtn').addEventListener('click', () => {
