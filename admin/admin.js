@@ -2,7 +2,18 @@
    Admin Panel — Cloudflare Photo Gallery
    ──────────────────────────────────────────────────────────── */
 
-let API_URL = localStorage.getItem('gallery_api_url') || '';
+function isValidApiUrl(url) {
+  return typeof url === 'string' &&
+    (url.startsWith('https://') || url.startsWith('http://localhost'));
+}
+
+let storedApiUrl = localStorage.getItem('gallery_api_url') || '';
+if (storedApiUrl && !isValidApiUrl(storedApiUrl)) {
+  console.warn('Stored API URL failed validation — clearing it.');
+  localStorage.removeItem('gallery_api_url');
+  storedApiUrl = '';
+}
+let API_URL = storedApiUrl;
 let token = localStorage.getItem('gallery_admin_token') || '';
 let galleries = [];
 let currentGallery = null;
@@ -34,7 +45,13 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   if (!API_URL) {
     const url = prompt('Enter your Worker URL (e.g. https://your-worker-name.your-subdomain.workers.dev)');
     if (!url) return;
-    API_URL = url.trim();
+    const trimmed = url.trim();
+    if (!isValidApiUrl(trimmed)) {
+      errEl.hidden = false;
+      errEl.textContent = 'Invalid Worker URL — must start with https:// (or http://localhost for dev).';
+      return;
+    }
+    API_URL = trimmed;
     localStorage.setItem('gallery_api_url', API_URL);
   }
   btn.textContent = 'Signing in…'; btn.disabled = true;
@@ -287,8 +304,12 @@ async function addFiles(files, queueId, actionsId) {
     pendingUploads.push(item);
     const row = buildQueueRow(item);
     queue.appendChild(row);
-    resizeImage(file, 2400, 0.85).then(b => { item.displayBlob = b; });
-    resizeImage(file, 900, 0.80).then(b => { item.thumbBlob = b; });
+    resizeImage(file, 2400, 0.85).then(b => { item.displayBlob = b; }).catch(err => {
+      item.status = 'error'; setStatus(item, 'Resize failed — ' + err.message, 'error');
+    });
+    resizeImage(file, 900, 0.80).then(b => { item.thumbBlob = b; }).catch(err => {
+      item.status = 'error'; setStatus(item, 'Resize failed — ' + err.message, 'error');
+    });
   }
 }
 
@@ -359,8 +380,15 @@ async function uploadAll(queueId, overrideGalleryId) {
     item.status = 'uploading';
     setStatus(item, 'Processing…', 'uploading');
     if (item._retryBtn) { item._retryBtn.hidden = true; }
-    if (!item.displayBlob) item.displayBlob = await resizeImage(item.file, 2400, 0.85);
-    if (!item.thumbBlob) item.thumbBlob = await resizeImage(item.file, 900, 0.80);
+    try {
+      if (!item.displayBlob) item.displayBlob = await resizeImage(item.file, 2400, 0.85);
+      if (!item.thumbBlob) item.thumbBlob = await resizeImage(item.file, 900, 0.80);
+    } catch (resizeErr) {
+      item.status = 'error';
+      setStatus(item, 'Resize failed — ' + resizeErr.message, 'error');
+      if (item._retryBtn) item._retryBtn.hidden = false;
+      continue;
+    }
     try {
       const { width, height } = await getImageDimensions(item.file);
       const fd = new FormData();
@@ -519,7 +547,12 @@ document.getElementById('generateCaptionBtn').addEventListener('click', async ()
 
 // ─── SETTINGS ─────────────────────────────────────────────────
 document.getElementById('saveApiUrlBtn').addEventListener('click', () => {
-  API_URL = document.getElementById('apiUrlInput').value.trim();
+  const newUrl = document.getElementById('apiUrlInput').value.trim();
+  if (newUrl && !isValidApiUrl(newUrl)) {
+    toast('Invalid URL — must start with https:// (or http://localhost for dev)', true);
+    return;
+  }
+  API_URL = newUrl;
   localStorage.setItem('gallery_api_url', API_URL);
   toast('Saved');
 });
@@ -529,7 +562,7 @@ document.getElementById('toggleThemeBtn').addEventListener('click', () => {
 
 // ─── IMAGE UTILITIES ──────────────────────────────────────────
 function resizeImage(file, maxLongEdge, quality) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
@@ -546,9 +579,13 @@ function resizeImage(file, maxLongEdge, quality) {
       // Try WebP; fall back to JPEG (not PNG) if browser doesn't support WebP encoding
       canvas.toBlob((blob) => {
         if (blob?.type === 'image/webp') { resolve(blob); return; }
-        canvas.toBlob(resolve, 'image/jpeg', quality);
+        canvas.toBlob((jpegBlob) => {
+          if (!jpegBlob) { reject(new Error('Canvas toBlob returned null')); return; }
+          resolve(jpegBlob);
+        }, 'image/jpeg', quality);
       }, 'image/webp', quality);
     };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to load image')); };
     img.src = url;
   });
 }

@@ -19,21 +19,30 @@ const CORS_METHODS = 'GET,POST,PUT,DELETE,OPTIONS';
 const CORS_HEADERS = 'Content-Type,Authorization';
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
-function corsHeaders(request, env) {
+function corsHeaders(request, env, isAdminRoute = false) {
   const origin = request.headers.get('Origin') || '';
   const allowed = env.SITE_ORIGIN || '';
-  // If no SITE_ORIGIN is configured, echo back the request origin (dev mode).
-  // Once your Pages site is live, set SITE_ORIGIN to lock it down.
   if (!allowed) {
     console.warn('SITE_ORIGIN is not set — CORS is unrestricted (dev mode only)');
   }
-  const allowedOrigin = !allowed ? (origin || '*') : (origin === allowed ? origin : allowed);
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
+  // Admin routes: never reflect an arbitrary origin — require explicit SITE_ORIGIN match.
+  // Public routes: fall back to '*' only when SITE_ORIGIN is unset (dev mode).
+  let allowedOrigin;
+  if (allowed) {
+    allowedOrigin = origin === allowed ? origin : allowed;
+  } else if (isAdminRoute) {
+    // No SITE_ORIGIN + admin route: do not add a permissive ACAO header.
+    allowedOrigin = null;
+  } else {
+    allowedOrigin = '*';
+  }
+  const headers = {
     'Access-Control-Allow-Methods': CORS_METHODS,
     'Access-Control-Allow-Headers': CORS_HEADERS,
     'Vary': 'Origin',
   };
+  if (allowedOrigin) headers['Access-Control-Allow-Origin'] = allowedOrigin;
+  return headers;
 }
 
 // Validates that a gallery/image ID is a safe slug — prevents path traversal.
@@ -43,11 +52,12 @@ function isValidId(id) {
 
 export default {
   async fetch(request, env) {
-    const cors = corsHeaders(request, env);
+    const url = new URL(request.url);
+    const isAdminRoute = url.pathname.startsWith('/api/admin/');
+    const cors = corsHeaders(request, env, isAdminRoute);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
-    const url = new URL(request.url);
     const path = url.pathname;
     let response;
     try {
@@ -112,7 +122,18 @@ async function adminRouter(request, env, path) {
 // Dashboard: Security → WAF → Rate limiting rules → /api/admin/login (10 req/min).
 async function login(request, env) {
   const { password } = await request.json();
-  if (password !== env.ADMIN_PASSWORD) return json({ error: 'Invalid password' }, 401);
+  const enc = new TextEncoder();
+  const provided = enc.encode(typeof password === 'string' ? password : '');
+  const expected = enc.encode(env.ADMIN_PASSWORD || '');
+  // timingSafeEqual requires equal-length buffers; pad the shorter one so length
+  // mismatch doesn't short-circuit, but still return false for mismatches.
+  const maxLen = Math.max(provided.byteLength, expected.byteLength);
+  const a = new Uint8Array(maxLen);
+  const b = new Uint8Array(maxLen);
+  a.set(provided);
+  b.set(expected);
+  const match = timingSafeEqual(a, b) && provided.byteLength === expected.byteLength;
+  if (!match) return json({ error: 'Invalid password' }, 401);
   const token = await signToken({ role: 'admin', exp: Date.now() + 86400000 }, env.JWT_SECRET);
   return json({ token });
 }
@@ -265,9 +286,6 @@ async function reorderGalleries(request, env) {
 
 // ─── ADMIN: IMAGES ────────────────────────────────────────────
 async function uploadImage(request, env) {
-  const contentLength = parseInt(request.headers.get('Content-Length') || '0', 10);
-  if (contentLength > MAX_UPLOAD_BYTES) return json({ error: 'File too large (max 15 MB)' }, 413);
-
   const fd = await request.formData();
   const galleryId = fd.get('gallery_id');
   const display   = fd.get('display');
@@ -277,6 +295,10 @@ async function uploadImage(request, env) {
   const height    = parseInt(fd.get('height') || '0', 10);
 
   if (!galleryId || !display || !thumb) return json({ error: 'gallery_id, display, and thumb required' }, 400);
+  // Check actual blob sizes — Content-Length is not trustworthy.
+  if (display.size > MAX_UPLOAD_BYTES || thumb.size > MAX_UPLOAD_BYTES) {
+    return json({ error: 'File too large (max 15 MB)' }, 413);
+  }
   const gallery = await env.DB.prepare('SELECT * FROM galleries WHERE id=?').bind(galleryId).first();
   if (!gallery) return json({ error: 'Gallery not found' }, 404);
 
@@ -291,8 +313,17 @@ async function uploadImage(request, env) {
       { httpMetadata: { contentType: thumb.type || 'image/webp' } }),
   ]);
 
-  await env.DB.prepare('INSERT INTO images (id,gallery_id,alt_text,sort_order,width,height) VALUES (?,?,?,?,?,?)')
-    .bind(id, galleryId, altText, sort_order, width, height).run();
+  try {
+    await env.DB.prepare('INSERT INTO images (id,gallery_id,alt_text,sort_order,width,height) VALUES (?,?,?,?,?,?)')
+      .bind(id, galleryId, altText, sort_order, width, height).run();
+  } catch (dbErr) {
+    // Roll back the R2 writes to avoid orphaned objects.
+    await Promise.all([
+      env.PHOTOS.delete(`galleries/${galleryId}/${id}.webp`),
+      env.PHOTOS.delete(`galleries/${galleryId}/${id}_thumb.webp`),
+    ]);
+    throw dbErr;
+  }
 
   if (!gallery.cover_image_id) {
     await env.DB.prepare('UPDATE galleries SET cover_image_id=? WHERE id=?').bind(id, galleryId).run();
@@ -328,6 +359,7 @@ async function deleteImage(env, id) {
 
 async function reorderImages(request, env) {
   const { gallery_id, order } = await request.json();
+  if (!gallery_id || !isValidId(gallery_id)) return json({ error: 'Invalid or missing gallery_id' }, 400);
   if (!Array.isArray(order) || order.length === 0) return json({ error: 'order must be a non-empty array' }, 400);
   if (order.length > 500) return json({ error: 'order array too large' }, 400);
   await env.DB.batch(order.map((id, i) =>
@@ -340,6 +372,7 @@ async function reorderImages(request, env) {
 async function generateCaption(request, env) {
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'ANTHROPIC_API_KEY not configured' }, 503);
   const { image_id, gallery_id, hint: rawHint } = await request.json();
+  if (!isValidId(gallery_id) || !isValidId(image_id)) return json({ error: 'Invalid gallery_id or image_id' }, 400);
   // Sanitize hint: truncate and strip characters that could affect prompt structure
   const hint = rawHint ? String(rawHint).slice(0, 200).replace(/["\\\n\r]/g, ' ') : null;
   const obj = await env.PHOTOS.get(`galleries/${gallery_id}/${image_id}_thumb.webp`);
@@ -371,6 +404,9 @@ async function generateCaption(request, env) {
     return json({ error: 'AI API error', status: res.status, detail: errBody }, 502);
   }
   const data = await res.json();
+  if (!data.content?.length || !data.content[0].text) {
+    return json({ error: 'Caption unavailable — empty response from AI' }, 502);
+  }
   return json({ caption: data.content[0].text.trim() });
 }
 

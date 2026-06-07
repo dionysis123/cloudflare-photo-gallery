@@ -35,10 +35,10 @@ const Lightbox = (() => {
     const img = images[current];
     const lbImg = el.img();
     lbImg.classList.remove('loaded');
-    lbImg.src = img.src;
+    lbImg.onload = () => lbImg.classList.add('loaded');
     lbImg.alt = img.alt || '';
     lbImg.draggable = false;
-    lbImg.onload = () => lbImg.classList.add('loaded');
+    lbImg.src = img.src;
 
     el.alt().textContent = img.alt || '';
     el.count().textContent = `${current + 1} / ${images.length}`;
