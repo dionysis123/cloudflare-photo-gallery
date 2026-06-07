@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Local photo assets (production photos live in Cloudflare R2)
+galleries/
+
+# Archives / scratch
+*.zip
+*.tar.gz
+
+# Node (for worker)
+node_modules/
+worker/node_modules/
+
+# Wrangler local state
+.wrangler/
+worker/.wrangler/
+
+# Environment secrets (never commit these)
+.env
+.env.local
+*.secret

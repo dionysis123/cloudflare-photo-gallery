@@ -1,0 +1,6 @@
+Replace this file with your own headshot photo.
+
+Rename your photo to "headshot.jpg" and place it in this directory.
+The about.html page references it as: images/headshot.jpg
+
+Recommended dimensions: 400x400px or larger, square crop works well.

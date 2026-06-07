@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact — Your Name Photography</title>
+  <link rel="icon" type="image/png" href="jcfavicon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Apply theme before first paint to prevent flash -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('jc-theme') ||
+              (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ─── HEADER ──────────────────────────────────────────── -->
+  <header class="site-header" id="siteHeader">
+    <a href="index.html" class="site-brand"><img src="Logo3.svg" alt="Your Name Photography" class="site-logo logo-for-dark"><img src="darklogo.svg" alt="Your Name Photography" class="site-logo logo-for-light"></a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="index.html#work">Work</a>
+      <a href="about.html">About</a>
+      <a href="contact.html" class="active">Contact</a>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle light/dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Mobile menu overlay -->
+  <div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Navigation menu">
+    <a href="index.html#work">Work</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+
+  <!-- ─── CONTENT ───────────────────────────────────────────── -->
+  <main class="main-content">
+    <div class="contact-content">
+      <h2>Get in Touch</h2>
+      <p>
+        Interested in a print, have a question about a location,
+        or just want to say hello? I&rsquo;d love to hear from you.
+      </p>
+
+      <form id="contactForm" class="contact-form">
+        <!-- Web3Forms access key: intentionally client-side (per Web3Forms design).
+             Get your free key at https://web3forms.com
+             REQUIRED: Enable domain restriction to yourdomain.com in the Web3Forms
+             dashboard (Settings → Allowed Domains) to prevent unauthorized use. -->
+        <input type="hidden" name="access_key" value="YOUR_WEB3FORMS_ACCESS_KEY">
+        <input type="hidden" name="subject" value="New message from yourdomain.com">
+        <input type="checkbox" name="botcheck" style="display:none">
+
+        <div class="form-group">
+          <label for="contactName">Name</label>
+          <input type="text" id="contactName" name="name" class="form-input" required autocomplete="name">
+        </div>
+
+        <div class="form-group">
+          <label for="contactEmail">Email</label>
+          <input type="email" id="contactEmail" name="email" class="form-input" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label for="contactMessage">Message</label>
+          <textarea id="contactMessage" name="message" class="form-input form-textarea" rows="5" required></textarea>
+        </div>
+
+        <button type="submit" class="btn contact-submit" id="contactSubmit">Send Message</button>
+
+        <p class="form-status" id="formStatus" hidden></p>
+      </form>
+    </div>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 Your Name Photography. All rights reserved.</p>
+    </footer>
+  </main>
+
+  <script src="js/nav.js"></script>
+  <script>
+    document.getElementById('contactForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('contactSubmit');
+      const status = document.getElementById('formStatus');
+      btn.disabled = true;
+      btn.textContent = 'Sending…';
+      status.hidden = true;
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(this))),
+        });
+        const data = await res.json();
+        if (data.success) {
+          status.textContent = 'Message sent — thank you!';
+          status.className = 'form-status form-status--success';
+          this.reset();
+        } else {
+          throw new Error(data.message);
+        }
+      } catch {
+        status.textContent = 'Something went wrong. Please try again.';
+        status.className = 'form-status form-status--error';
+      }
+
+      status.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Send Message';
+    });
+  </script>
+</body>
+</html>

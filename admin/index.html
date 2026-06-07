@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — Photo Gallery</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="dark">
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <h1>Photography Admin</h1>
+    <p class="login-sub">Gallery Management</p>
+    <form id="loginForm">
+      <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" required>
+      <button type="submit" id="loginBtn">Sign In</button>
+    </form>
+    <p id="loginError" class="login-error" hidden>Incorrect password</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app" hidden>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span>Photo Admin</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-view="galleries">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Galleries
+      </a>
+      <a href="#" class="nav-item" data-view="upload">
+        <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        Upload
+      </a>
+      <a href="#" class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+    <button class="logout-btn" id="logoutBtn">Sign Out</button>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- GALLERIES VIEW -->
+    <div id="viewGalleries" class="view active">
+      <div class="view-header">
+        <h2 id="galleriesHeading">Galleries</h2>
+        <button class="btn btn-primary" id="newGalleryBtn">+ New Gallery</button>
+      </div>
+
+      <!-- Gallery detail (hidden when showing list) -->
+      <div id="galleryDetail" hidden>
+        <div class="breadcrumb">
+          <button class="link-btn" id="backToListBtn">← All Galleries</button>
+          <span id="detailGalleryName"></span>
+        </div>
+        <div class="gallery-detail-header">
+          <div class="gallery-detail-meta">
+            <span id="detailPhotoCount" class="meta-count"></span>
+            <button class="btn btn-sm" id="editGalleryBtn">Edit</button>
+            <button class="btn btn-sm btn-danger" id="deleteGalleryBtn">Delete Gallery</button>
+          </div>
+          <button class="btn btn-primary" id="addPhotosBtn">+ Add Photos</button>
+        </div>
+
+        <!-- Upload zone (shown when adding photos) -->
+        <div id="uploadZone" class="upload-zone" hidden>
+          <div class="upload-drop-area" id="dropArea">
+            <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            <p>Drop photos here or <label for="fileInput" class="file-label">browse</label></p>
+            <p class="upload-hint">JPEG/PNG accepted · Resized to 2400px automatically · Converted to WebP</p>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/tiff" multiple hidden>
+          </div>
+          <div id="uploadQueue" class="upload-queue"></div>
+          <div class="upload-actions" id="uploadActions" hidden>
+            <button class="btn btn-primary" id="uploadAllBtn">Upload All</button>
+            <button class="btn" id="cancelUploadBtn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Photo grid -->
+        <div id="photoGrid" class="photo-grid"></div>
+      </div>
+
+      <!-- Gallery list -->
+      <div id="galleryList" class="gallery-list"></div>
+    </div>
+
+    <!-- UPLOAD VIEW (quick upload) -->
+    <div id="viewUpload" class="view">
+      <div class="view-header">
+        <h2>Upload Photos</h2>
+        <button class="btn btn-sm" id="uploadNewGalleryBtn">+ New Gallery</button>
+      </div>
+      <p class="muted">Pick a gallery, then drag &amp; drop or browse your photos. All images are resized and converted to WebP automatically.</p>
+      <div class="form-row">
+        <label for="quickGallerySelect">Gallery</label>
+        <select id="quickGallerySelect" class="form-select"></select>
+      </div>
+      <div class="upload-drop-area" id="quickDropArea" style="margin-top:1.5rem">
+        <svg viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+        <p>Drop photos or <label for="quickFileInput" class="file-label">browse</label></p>
+        <input type="file" id="quickFileInput" accept="image/jpeg,image/png,image/webp,image/tiff" multiple hidden>
+      </div>
+      <div id="quickUploadQueue" class="upload-queue"></div>
+      <div class="upload-actions" id="quickUploadActions" hidden>
+        <button class="btn btn-primary" id="quickUploadAllBtn">Upload All</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div id="viewSettings" class="view">
+      <div class="view-header"><h2>Settings</h2></div>
+      <div class="settings-section">
+        <h3>API Endpoint</h3>
+        <p class="muted">The URL of your Cloudflare Worker.</p>
+        <div class="form-row">
+          <label for="apiUrlInput">Worker URL</label>
+          <input type="url" id="apiUrlInput" class="form-input" placeholder="https://your-worker-name.your-subdomain.workers.dev">
+        </div>
+        <button class="btn btn-primary" id="saveApiUrlBtn">Save</button>
+      </div>
+      <div class="settings-section">
+        <h3>Theme</h3>
+        <button class="btn" id="toggleThemeBtn">Toggle Light / Dark</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: New Gallery / Edit Gallery -->
+<div id="galleryModal" class="modal-backdrop" hidden>
+  <div class="modal">
+    <h3 id="modalTitle">New Gallery</h3>
+    <div class="form-row">
+      <label for="modalGalleryTitle">Title</label>
+      <input type="text" id="modalGalleryTitle" class="form-input" placeholder="e.g. Glacier National Park">
+    </div>
+    <div class="form-row">
+      <label for="modalGalleryCategory">Category / Area</label>
+      <input type="text" id="modalGalleryCategory" class="form-input"
+        list="categorySuggestions" placeholder="e.g. Landscape, Glacier NP, Underwater" autocomplete="off">
+      <datalist id="categorySuggestions"></datalist>
+      <span class="form-hint">Pick an existing area or type a new one</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="modalSaveBtn">Save</button>
+      <button class="btn" id="modalCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Edit Photo -->
+<div id="photoModal" class="modal-backdrop" hidden>
+  <div class="modal modal-wide">
+    <h3>Edit Photo</h3>
+    <div class="photo-modal-content">
+      <img id="photoModalImg" src="" alt="" class="photo-modal-preview">
+      <div class="photo-modal-form">
+        <div class="form-row">
+          <label for="photoAltText">Caption / Alt Text</label>
+          <textarea id="photoAltText" class="form-input" rows="3" placeholder="Descriptive caption shown on hover"></textarea>
+          <button class="btn btn-sm ai-btn" id="generateCaptionBtn">
+            <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            AI Generate
+          </button>
+          <input type="text" id="captionHint" class="form-input hint-input" placeholder="Brief hint for AI (optional) e.g. 'sunset, Glacier NP'">
+        </div>
+        <div class="form-row checkbox-row">
+          <label>
+            <input type="checkbox" id="photoFavorite">
+            Mark as Favorite (appears in hero slideshow)
+          </label>
+        </div>
+        <div class="form-row">
+          <button class="btn btn-sm" id="setCoverBtn">Set as Gallery Cover</button>
+        </div>
+        <div class="form-row">
+          <button class="btn btn-sm btn-danger" id="photoDeleteBtn">Delete Photo</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="photoSaveBtn">Save</button>
+      <button class="btn" id="photoCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast" hidden></div>
+
+<script src="admin.js"></script>
+</body>
+</html>

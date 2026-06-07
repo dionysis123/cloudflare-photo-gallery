@@ -1,0 +1,30 @@
+name = "your-worker-name"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# ─── R2 — Photo Storage ───────────────────────────────────────
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "your-r2-bucket-name"
+
+# ─── D1 — Gallery Database ────────────────────────────────────
+[[d1_databases]]
+binding = "DB"
+database_name = "your-d1-database-name"
+database_id = "YOUR_D1_DATABASE_ID"
+
+# ─── Environment Variables ────────────────────────────────────
+# Set these via: wrangler secret put VARIABLE_NAME
+#
+# Required:
+#   ADMIN_PASSWORD   — your admin login password
+#   JWT_SECRET       — random 32+ char string for signing tokens
+#   PHOTOS_BASE_URL  — public URL of your R2 bucket
+#                      e.g. https://pub-XXXX.r2.dev
+#
+# Optional:
+#   ANTHROPIC_API_KEY — enables AI-generated captions
+
+# Set SITE_ORIGIN via: wrangler secret put SITE_ORIGIN
+# Use your Cloudflare Pages URL or custom domain once live.

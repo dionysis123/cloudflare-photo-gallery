@@ -1,0 +1,9 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  # CSP is deployed as report-only first. Promote to Content-Security-Policy once
+  # no violations appear in the Cloudflare dashboard (Reporting → CSP Reports).
+  Content-Security-Policy-Report-Only: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://pub-XXXX.r2.dev data: blob:; connect-src https://your-worker.your-subdomain.workers.dev https://api.web3forms.com; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'

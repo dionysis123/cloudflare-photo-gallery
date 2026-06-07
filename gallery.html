@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallery — Your Name Photography</title>
+  <link rel="icon" type="image/png" href="jcfavicon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Apply theme before first paint to prevent flash -->
+  <script>
+    (function(){
+      var t = localStorage.getItem('jc-theme') ||
+              (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ─── HEADER ──────────────────────────────────────────── -->
+  <header class="site-header" id="siteHeader">
+    <a href="index.html" class="site-brand"><img src="Logo3.svg" alt="Your Name Photography" class="site-logo logo-for-dark"><img src="darklogo.svg" alt="Your Name Photography" class="site-logo logo-for-light"></a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="index.html#work">Work</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle light/dark theme">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/>
+          <line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+      <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Mobile menu overlay -->
+  <div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Navigation menu">
+    <a href="index.html#work">Work</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+
+  <!-- ─── GALLERY PAGE CONTENT ──────────────────────────────── -->
+  <main class="main-content">
+
+    <div class="gallery-header">
+      <a href="index.html#work" class="back-link">&#8592; Home</a>
+      <h2 class="gallery-title" id="galleryTitle">Gallery</h2>
+      <p class="gallery-meta" id="galleryMeta"></p>
+    </div>
+
+    <!-- Masonry grid — filled by gallery.js -->
+    <div class="gallery-grid" id="galleryGrid" role="list" aria-label="Gallery images"></div>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 Your Name Photography. All rights reserved.</p>
+    </footer>
+  </main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button class="lightbox-close" id="lbClose" aria-label="Close image viewer">&times;</button>
+    <button class="lightbox-nav lightbox-prev" id="lbPrev" aria-label="Previous image">&#8249;</button>
+    <button class="lightbox-nav lightbox-next" id="lbNext" aria-label="Next image">&#8250;</button>
+    <div class="lightbox-image-wrapper">
+      <img id="lbImage" src="" alt="">
+    </div>
+    <div class="lightbox-caption">
+      <div class="lb-alt" id="lbAlt"></div>
+      <div class="lb-count" id="lbCount"></div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>
